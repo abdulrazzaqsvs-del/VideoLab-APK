@@ -32,5 +32,5 @@ dependencies {
     implementation 'androidx.appcompat:appcompat:1.6.1'
     implementation 'com.google.android.material:material:1.11.0'
     implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
-    implementation 'com.arthenica:ffmpeg-kit-full:4.5.1.LTS'
+    implementation 'io.github.maitrungduc1410:ffmpeg-kit-full:6.0-2'
 }

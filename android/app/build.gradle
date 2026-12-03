@@ -33,4 +33,5 @@ dependencies {
     implementation 'com.google.android.material:material:1.11.0'
     implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
     implementation 'com.moizhassan.ffmpeg:ffmpeg-kit-16kb:6.1.1'
+    implementation project(':capacitor-android')
 }

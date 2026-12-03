@@ -1,0 +1,6 @@
+{
+  "appId": "com.videolab.app",
+  "appName": "VideoLab",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}

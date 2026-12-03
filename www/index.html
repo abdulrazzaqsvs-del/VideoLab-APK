@@ -1,0 +1,841 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101522">
+<title>Video Lab</title>
+
+<style>
+:root {
+    --bg: #0b1020;
+    --panel: #151d2e;
+    --panel2: #1d2940;
+    --text: #f2f5fc;
+    --muted: #9ba9c0;
+    --accent: #65a8ff;
+    --green: #39d99a;
+    --red: #ff6b78;
+    --border: #2b3850;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 18px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, sans-serif;
+}
+
+.container {
+    max-width: 650px;
+    margin: auto;
+}
+
+header {
+    text-align: center;
+    padding: 20px 10px 25px;
+}
+
+.logo {
+    font-size: 42px;
+}
+
+h1 {
+    margin: 5px 0;
+    font-size: 29px;
+}
+
+.subtitle {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 17px;
+    padding: 17px;
+    margin-bottom: 15px;
+}
+
+h2 {
+    font-size: 17px;
+    margin: 0 0 15px;
+}
+
+label {
+    display: block;
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+
+input, select {
+    width: 100%;
+    padding: 12px;
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 14px;
+    outline: none;
+}
+
+input:focus, select:focus {
+    border-color: var(--accent);
+}
+
+.file-box {
+    border: 2px dashed #3b5377;
+    border-radius: 14px;
+    padding: 22px;
+    text-align: center;
+    cursor: pointer;
+    background: #111a2b;
+}
+
+.file-box input {
+    display: none;
+}
+
+.file-icon {
+    font-size: 35px;
+    margin-bottom: 8px;
+}
+
+#videoPreview {
+    width: 100%;
+    max-height: 280px;
+    margin-top: 14px;
+    border-radius: 12px;
+    background: #000;
+    display: none;
+}
+
+.info {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+    margin-top: 14px;
+}
+
+.info-item {
+    background: var(--panel2);
+    border-radius: 10px;
+    padding: 11px;
+}
+
+.info-title {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.info-value {
+    margin-top: 5px;
+    font-size: 14px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.field {
+    margin-bottom: 16px;
+}
+
+.range-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.range-value {
+    color: var(--accent);
+    font-weight: bold;
+}
+
+input[type="range"] {
+    padding: 0;
+    accent-color: var(--accent);
+}
+
+.check-row {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    background: var(--panel2);
+    padding: 13px;
+    border-radius: 10px;
+    margin-bottom: 9px;
+}
+
+.check-row input {
+    width: 19px;
+    height: 19px;
+    accent-color: var(--accent);
+}
+
+.check-row label {
+    margin: 0;
+    flex: 1;
+}
+
+.hidden {
+    display: none !important;
+}
+
+button {
+    width: 100%;
+    padding: 15px;
+    border: 0;
+    border-radius: 12px;
+    background: linear-gradient(120deg, #398bff, #7664ff);
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.progress-section {
+    margin-top: 14px;
+}
+
+.progress-title {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+.progress-track {
+    height: 11px;
+    background: #27334a;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #398bff, #39d99a);
+    border-radius: 20px;
+    transition: width .25s;
+}
+
+.status {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 10px;
+    line-height: 1.7;
+}
+
+.result {
+    border: 1px solid #286d55;
+    background: #102b25;
+    border-radius: 13px;
+    padding: 15px;
+    margin-top: 15px;
+}
+
+.result-title {
+    color: var(--green);
+    font-weight: bold;
+    margin-bottom: 12px;
+}
+
+.result-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.result-number {
+    font-size: 20px;
+    font-weight: bold;
+    margin-top: 5px;
+}
+
+.result-small {
+    color: #a6c9bb;
+    font-size: 12px;
+}
+
+.error {
+    color: var(--red);
+    background: #351d29;
+    padding: 12px;
+    border-radius: 10px;
+    margin-top: 12px;
+    font-size: 13px;
+    line-height: 1.7;
+    display: none;
+}
+
+.note {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.8;
+    margin-top: 10px;
+}
+
+footer {
+    color: var(--muted);
+    text-align: center;
+    font-size: 12px;
+    padding: 18px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+    <div class="logo">🎬</div>
+    <h1>VIDEO LAB</h1>
+    <div class="subtitle">مختبر ضغط الفيديو المحلي</div>
+</header>
+
+<section class="card">
+    <h2>📁 اختيار الفيديو</h2>
+
+    <label class="file-box" for="videoFile">
+        <div class="file-icon">📂</div>
+        <strong>اضغط لاختيار فيديو</strong>
+        <div class="subtitle">MP4 أو أي صيغة يدعمها FFmpeg</div>
+        <input type="file" id="videoFile" accept="video/*">
+    </label>
+
+    <video id="videoPreview" controls playsinline></video>
+
+    <div class="info">
+        <div class="info-item">
+            <div class="info-title">اسم الملف</div>
+            <div class="info-value" id="fileName">لم يتم الاختيار</div>
+        </div>
+
+        <div class="info-item">
+            <div class="info-title">الحجم الأصلي</div>
+            <div class="info-value" id="fileSize">—</div>
+        </div>
+
+        <div class="info-item">
+            <div class="info-title">الأبعاد</div>
+            <div class="info-value" id="dimensions">—</div>
+        </div>
+
+        <div class="info-item">
+            <div class="info-title">المدة</div>
+            <div class="info-value" id="duration">—</div>
+        </div>
+    </div>
+</section>
+
+<section class="card">
+    <h2>⚙️ إعدادات الضغط</h2>
+
+    <div class="field">
+        <label for="codec">ترميز الفيديو</label>
+        <select id="codec">
+            <option value="libx265" selected>H.265 / HEVC - حجم أصغر</option>
+            <option value="libx264">H.264 / AVC - توافق أوسع</option>
+        </select>
+    </div>
+
+    <div class="field">
+        <div class="range-line">
+            <label for="crf">جودة الفيديو CRF</label>
+            <span class="range-value" id="crfValue">26</span>
+        </div>
+
+        <input type="range" id="crf" min="18" max="32" value="26">
+
+        <div class="note">
+            18 = جودة أعلى وحجم أكبر<br>
+            26 = توازن جيد<br>
+            32 = حجم أصغر وجودة أقل
+        </div>
+    </div>
+
+    <div class="field">
+        <label for="preset">سرعة الضغط</label>
+        <select id="preset">
+            <option value="ultrafast">Ultrafast - أسرع</option>
+            <option value="fast">Fast - سريع</option>
+            <option value="medium" selected>Medium - متوازن</option>
+            <option value="slow">Slow - أبطأ وقد يعطي حجماً أصغر</option>
+        </select>
+    </div>
+
+    <h2>🎛️ الحفاظ على خصائص الفيديو</h2>
+
+    <div class="check-row">
+        <input type="checkbox" id="keepResolution" checked>
+        <label for="keepResolution">الحفاظ على الدقة الأصلية</label>
+    </div>
+
+    <div id="resolutionOptions" class="hidden field">
+        <label>عرض الفيديو بالبكسل</label>
+        <input type="number" id="width" min="2" max="7680" placeholder="مثلاً 1280">
+
+        <label style="margin-top:12px">ارتفاع الفيديو بالبكسل</label>
+        <input type="number" id="height" min="2" max="7680" placeholder="مثلاً 720">
+
+        <div class="note">
+            عند إلغاء الحفاظ على الدقة، أدخل الأبعاد المطلوبة.
+            سيحافظ FFmpeg على تناسب أبعاد الصورة.
+        </div>
+    </div>
+
+    <div class="check-row">
+        <input type="checkbox" id="keepFps" checked>
+        <label for="keepFps">الحفاظ على معدل الإطارات الأصلي FPS</label>
+    </div>
+
+    <div id="fpsOptions" class="hidden field">
+        <label for="fps">معدل الإطارات المطلوب</label>
+        <input type="number" id="fps" min="1" max="120" step="1" value="30">
+    </div>
+
+    <div class="check-row">
+        <input type="checkbox" id="keepAudio" checked>
+        <label for="keepAudio">الاحتفاظ بالصوت الأصلي دون إعادة ترميز</label>
+    </div>
+
+    <div class="note">
+        عند إلغاء خيار الصوت، سيُحذف الصوت من الفيديو الناتج.
+    </div>
+</section>
+
+<section class="card">
+    <h2>💾 اسم الملف الناتج</h2>
+
+    <div class="field">
+        <label for="outputName">اسم الفيديو</label>
+        <input type="text" id="outputName" placeholder="compressed_video">
+    </div>
+
+    <div class="note">
+        مكان الحفظ: Movies/VideoLab
+    </div>
+</section>
+
+<section class="card">
+    <h2>🚀 تنفيذ الضغط</h2>
+
+    <button id="compressButton" disabled>
+        اختر فيديو أولاً
+    </button>
+
+    <div class="progress-section">
+        <div class="progress-title">
+            <span>رفع الفيديو إلى الخادم</span>
+            <strong id="uploadPercent">0%</strong>
+        </div>
+
+        <div class="progress-track">
+            <div class="progress-bar" id="uploadBar"></div>
+        </div>
+    </div>
+
+    <div class="progress-section">
+        <div class="progress-title">
+            <span>ضغط الفيديو بواسطة FFmpeg</span>
+            <strong id="compressPercent">0%</strong>
+        </div>
+
+        <div class="progress-track">
+            <div class="progress-bar" id="compressBar"></div>
+        </div>
+    </div>
+
+    <div class="status" id="status">
+        اختر الفيديو واضبط الإعدادات للبدء.
+    </div>
+
+    <div class="error" id="errorBox"></div>
+
+    <div class="result hidden" id="resultBox">
+        <div class="result-title">✓ اكتمل ضغط الفيديو بنجاح</div>
+
+        <div class="result-grid">
+            <div>
+                <div class="result-small">الحجم الأصلي</div>
+                <div class="result-number" id="originalResult">—</div>
+            </div>
+
+            <div>
+                <div class="result-small">الحجم الجديد</div>
+                <div class="result-number" id="compressedResult">—</div>
+            </div>
+
+            <div>
+                <div class="result-small">التوفير</div>
+                <div class="result-number" id="savedResult">—</div>
+            </div>
+
+            <div>
+                <div class="result-small">حجم ما تم توفيره</div>
+                <div class="result-number" id="savedSizeResult">—</div>
+            </div>
+        </div>
+
+        <div class="note" id="outputLocation"></div>
+    </div>
+</section>
+
+<footer>
+    VIDEO LAB 2.0<br>
+    Local Processing · FFmpeg · Offline
+</footer>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let selectedFile = null;
+let previewURL = null;
+let activeJob = null;
+let polling = false;
+
+function formatBytes(bytes) {
+    if (!Number.isFinite(bytes) || bytes < 0) return "—";
+
+    if (bytes < 1000) return bytes + " B";
+
+    const units = ["KB", "MB", "GB", "TB"];
+    let value = bytes / 1000;
+    let index = 0;
+
+    while (value >= 1000 && index < units.length - 1) {
+        value /= 1000;
+        index++;
+    }
+
+    return value.toFixed(2) + " " + units[index];
+}
+
+function formatDuration(seconds) {
+    if (!Number.isFinite(seconds)) return "—";
+
+    const minutes = Math.floor(seconds / 60);
+    const remaining = Math.floor(seconds % 60);
+
+    return minutes + ":" + String(remaining).padStart(2, "0");
+}
+
+function setProgress(type, value) {
+    const percent = Math.max(0, Math.min(100, Number(value) || 0));
+
+    $(type + "Percent").textContent = percent + "%";
+    $(type + "Bar").style.width = percent + "%";
+}
+
+function showError(message) {
+    $("errorBox").style.display = "block";
+    $("errorBox").textContent = message || "حدث خطأ غير معروف.";
+}
+
+function hideError() {
+    $("errorBox").style.display = "none";
+}
+
+function setBusy(busy) {
+    $("compressButton").disabled = busy || !selectedFile;
+    $("compressButton").textContent = busy
+        ? "جاري تنفيذ العملية..."
+        : "🚀 بدء ضغط الفيديو";
+}
+
+$("crf").addEventListener("input", () => {
+    $("crfValue").textContent = $("crf").value;
+});
+
+$("keepResolution").addEventListener("change", () => {
+    $("resolutionOptions").classList.toggle(
+        "hidden",
+        $("keepResolution").checked
+    );
+});
+
+$("keepFps").addEventListener("change", () => {
+    $("fpsOptions").classList.toggle(
+        "hidden",
+        $("keepFps").checked
+    );
+});
+
+$("videoFile").addEventListener("change", event => {
+    const file = event.target.files[0];
+
+    if (!file) return;
+
+    selectedFile = file;
+
+    if (previewURL) {
+        URL.revokeObjectURL(previewURL);
+    }
+
+    previewURL = URL.createObjectURL(file);
+
+    $("videoPreview").src = previewURL;
+    $("videoPreview").style.display = "block";
+
+    $("fileName").textContent = file.name;
+    $("fileSize").textContent = formatBytes(file.size);
+
+    $("outputName").value =
+        file.name.replace(/\.[^/.]+$/, "") + "_compressed";
+
+    $("dimensions").textContent = "جاري القراءة...";
+    $("duration").textContent = "جاري القراءة...";
+
+    $("compressButton").disabled = false;
+    $("compressButton").textContent = "🚀 بدء ضغط الفيديو";
+
+    $("resultBox").classList.add("hidden");
+    hideError();
+
+    $("videoPreview").onloadedmetadata = () => {
+        const video = $("videoPreview");
+
+        $("dimensions").textContent =
+            video.videoWidth + " × " + video.videoHeight;
+
+        $("duration").textContent =
+            formatDuration(video.duration);
+
+        if ($("width").value === "") {
+            $("width").value = video.videoWidth;
+        }
+
+        if ($("height").value === "") {
+            $("height").value = video.videoHeight;
+        }
+    };
+
+    setProgress("upload", 0);
+    setProgress("compress", 0);
+
+    $("status").textContent =
+        "تم اختيار الفيديو. راجع الإعدادات ثم ابدأ الضغط.";
+});
+
+function getSettings() {
+    const keepResolution = $("keepResolution").checked;
+    const keepFps = $("keepFps").checked;
+
+    const settings = {
+        codec: $("codec").value,
+        crf: Number($("crf").value),
+        preset: $("preset").value,
+        keepResolution: keepResolution,
+        keepFps: keepFps,
+        keepAudio: $("keepAudio").checked,
+        outputName: $("outputName").value.trim()
+    };
+
+    if (!settings.outputName) {
+        throw new Error("أدخل اسم الملف الناتج.");
+    }
+
+    if (!keepResolution) {
+        settings.width = Number($("width").value);
+        settings.height = Number($("height").value);
+
+        if (
+            !Number.isInteger(settings.width) ||
+            !Number.isInteger(settings.height) ||
+            settings.width < 2 ||
+            settings.height < 2
+        ) {
+            throw new Error("أدخل عرضاً وارتفاعاً صحيحين.");
+        }
+    }
+
+    if (!keepFps) {
+        settings.fps = Number($("fps").value);
+
+        if (
+            !Number.isFinite(settings.fps) ||
+            settings.fps <= 0 ||
+            settings.fps > 120
+        ) {
+            throw new Error("أدخل معدل إطارات صحيحاً بين 1 و120.");
+        }
+    }
+
+    return settings;
+}
+
+async function checkProgress(jobId) {
+    if (polling !== false) return;
+
+    polling = true;
+
+    try {
+        while (activeJob === jobId) {
+            const response = await fetch(
+                "/progress?id=" + encodeURIComponent(jobId),
+                { cache: "no-store" }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || "تعذر قراءة تقدم الضغط.");
+            }
+
+            if (data.status === "preparing") {
+                $("status").textContent = "جاري تجهيز الفيديو...";
+            }
+
+            if (data.status === "compressing") {
+                $("status").textContent =
+                    data.message || "جاري ضغط الفيديو...";
+            }
+
+            setProgress("compress", data.progress || 0);
+
+            if (data.status === "completed") {
+                setProgress("compress", 100);
+
+                $("status").textContent = data.message;
+
+                $("originalResult").textContent =
+                    formatBytes(data.input_size);
+
+                $("compressedResult").textContent =
+                    formatBytes(data.output_size);
+
+                $("savedResult").textContent =
+                    data.savings_percent + "%";
+
+                $("savedSizeResult").textContent =
+                    formatBytes(data.input_size - data.output_size);
+
+                $("outputLocation").textContent =
+                    "اسم الملف: " + data.output_file +
+                    " | مكان الحفظ: " + data.output_dir;
+
+                $("resultBox").classList.remove("hidden");
+
+                activeJob = null;
+                setBusy(false);
+                return;
+            }
+
+            if (data.status === "error") {
+                throw new Error(data.message);
+            }
+
+            await new Promise(resolve => setTimeout(resolve, 800));
+        }
+
+    } catch (error) {
+        if (activeJob === jobId) {
+            showError(error.message);
+            $("status").textContent = "توقفت عملية الضغط.";
+            activeJob = null;
+            setBusy(false);
+        }
+
+    } finally {
+        polling = false;
+    }
+}
+
+$("compressButton").addEventListener("click", () => {
+    startCompression();
+});
+
+function startCompression() {
+    if (!selectedFile || activeJob) return;
+
+    hideError();
+    $("resultBox").classList.add("hidden");
+
+    let settings;
+
+    try {
+        settings = getSettings();
+    } catch (error) {
+        showError(error.message);
+        return;
+    }
+
+    setBusy(true);
+    setProgress("upload", 0);
+    setProgress("compress", 0);
+
+    $("status").textContent = "جاري رفع الفيديو إلى الخادم...";
+
+    const xhr = new XMLHttpRequest();
+
+    xhr.open("POST", "/compress", true);
+    xhr.setRequestHeader("Content-Type", "application/octet-stream");
+    xhr.setRequestHeader("X-Settings", JSON.stringify(settings));
+
+    xhr.upload.onprogress = event => {
+        if (event.lengthComputable) {
+            const percent = Math.round(
+                (event.loaded / event.total) * 100
+            );
+
+            setProgress("upload", percent);
+        }
+    };
+
+    xhr.onload = () => {
+        let data;
+
+        try {
+            data = JSON.parse(xhr.responseText);
+        } catch {
+            showError("استجابة الخادم غير مفهومة.");
+            setBusy(false);
+            return;
+        }
+
+        if (xhr.status !== 202 || !data.job_id) {
+            showError(data.message || "تعذر بدء عملية الضغط.");
+            setBusy(false);
+            return;
+        }
+
+        setProgress("upload", 100);
+
+        $("status").textContent =
+            "تم رفع الفيديو. بدأت عملية الضغط الفعلية.";
+
+        activeJob = data.job_id;
+        checkProgress(data.job_id);
+    };
+
+    xhr.onerror = () => {
+        showError("تعذر الاتصال بالخادم. تأكد أن Termux يعمل.");
+        setBusy(false);
+    };
+
+    xhr.onabort = () => {
+        showError("تم إلغاء رفع الفيديو.");
+        setBusy(false);
+    };
+
+    xhr.send(selectedFile);
+}
+</script>
+
+</body>
+</html>

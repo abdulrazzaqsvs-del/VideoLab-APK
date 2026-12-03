@@ -29,10 +29,10 @@ jobs:
       run: |
         npm install
 
-    - name: Generate Gradle Wrapper and Build APK
+    - name: Generate Gradle Wrapper 8.5 and Build APK
       run: |
         cd android
-        gradle wrapper --gradle-version 7.6.3
+        gradle wrapper --gradle-version 8.5
         chmod +x gradlew
         ./gradlew assembleDebug
 

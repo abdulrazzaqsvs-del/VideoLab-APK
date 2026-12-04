@@ -270,7 +270,8 @@ public class VideoLabPlugin extends Plugin {
                             if (!moviesDir.exists()) {
                                 moviesDir.mkdirs();
                             }
-                            File destFile = new File(moviesDir, name);
+                            final String safeOutputName = name;
+                            File destFile = new File(moviesDir, safeOutputName);
                             Files.copy(output.toPath(), destFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
                             if (destFile.exists() && destFile.length() > 0) {
                                 finalFile = destFile;

@@ -188,7 +188,7 @@ public class VideoLabPlugin extends Plugin {
             StringBuilder command = new StringBuilder();
             command.append("-y -hide_banner -i \"")
                     .append(input.getAbsolutePath())
-                    .append("\" -map 0:v:0 ");
+                    .append("\" -map 0:v:0 -map 0:a? ");
 
             command.append("-c:v ").append(codec);
             command.append(" -preset ").append(preset);
@@ -276,21 +276,32 @@ public class VideoLabPlugin extends Plugin {
                 log -> { },
 
                 statistics -> {
-                    double elapsed = statistics.getTime();
-                    int progress = 0;
+                    try {
+                        double elapsed = statistics.getTime();
+                        if (elapsed < 0) return;
 
-                    if (durationMs > 0) {
-                        progress = (int) Math.min(
-                            99, elapsed * 100 / durationMs);
+                        int progress = 0;
+                        if (durationMs > 0) {
+                            progress = (int) Math.min(99, Math.max(0, (elapsed * 100.0) / durationMs));
+                        }
+
+                        long now = System.currentTimeMillis();
+                        if (progress != lastNotifiedProgress && (now - lastProgressNotifyMs) >= 350) {
+                            lastNotifiedProgress = progress;
+                            lastProgressNotifyMs = now;
+
+                            JSObject update = new JSObject();
+                            update.put("progress", progress);
+                            update.put("elapsedMs", elapsed);
+                            notifyListeners("compressionProgress", update);
+                        }
+                    } catch (Exception ignored) {
                     }
-
-                    JSObject update = new JSObject();
-                    update.put("progress", progress);
-                    update.put("elapsedMs", elapsed);
-                    notifyListeners("compressionProgress", update);
                 }
             );
 
+            lastProgressNotifyMs = 0;
+            lastNotifiedProgress = -1;
             activeSessionId = session.getSessionId();
 
             JSObject result = new JSObject();

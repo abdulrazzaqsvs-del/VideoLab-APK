@@ -21,6 +21,8 @@ import java.io.IOException;
 
 @CapacitorPlugin(name = "VideoLab")
 public class VideoLabPlugin extends Plugin {
+    private long lastProgressNotifyMs = 0;
+    private int lastNotifiedProgress = -1;
 
     private File inputFile;
     private FileOutputStream inputStream;

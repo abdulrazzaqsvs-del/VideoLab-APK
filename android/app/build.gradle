@@ -4,12 +4,12 @@ plugins {
 
 android {
     namespace 'com.videolab.app'
-    compileSdk 34
+    compileSdk 35
 
     defaultConfig {
         applicationId "com.videolab.app"
         minSdk 24
-        targetSdk 34
+        targetSdk 35
         versionCode 1
         versionName "2.0"
 
@@ -32,6 +32,6 @@ dependencies {
     implementation 'androidx.appcompat:appcompat:1.6.1'
     implementation 'com.google.android.material:material:1.11.0'
     implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
-    implementation 'com.moizhassan.ffmpeg:ffmpeg-kit-16kb:6.1.1'
+    implementation 'dev.ffmpegkit-maintained:ffmpeg-kit-full-gpl:8.1.7'
     implementation project(':capacitor-android')
 }

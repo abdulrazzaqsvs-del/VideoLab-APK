@@ -1,0 +1,10 @@
+node_modules/
+android/.gradle/
+android/local.properties
+android/build/
+android/app/build/
+.gradle/
+.idea/
+*.iml
+.DS_Store
+*.bak

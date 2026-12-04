@@ -1,6 +1,9 @@
 package com.videolab.app;
 
+import android.os.Environment;
 import android.util.Base64;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -227,7 +230,7 @@ public class VideoLabPlugin extends Plugin {
             }
 
             if (keepAudio) {
-                command.append("-c:a copy ");
+                command.append("-c:a aac -b:a 128k ");
             } else {
                 command.append("-an ");
             }
@@ -242,7 +245,7 @@ public class VideoLabPlugin extends Plugin {
             File output = new File(folder,
                     System.currentTimeMillis() + "_" + name);
 
-            command.append("\"").append(output.getAbsolutePath()).append("\"");
+            command.append("\"").append(finalFile.getAbsolutePath()).append("\"");
 
             long durationMs = data.optLong("durationMs", 0);
 
@@ -255,14 +258,33 @@ public class VideoLabPlugin extends Plugin {
                     boolean success =
                         ReturnCode.isSuccess(completedSession.getReturnCode())
                         && output.exists()
-                        && output.length() > 0;
+                        && finalFile.length() > 0;
+
+                    File finalFile = output;
+                    if (success) {
+                        try {
+                            File moviesDir = new File(
+                                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES),
+                                "VideoLab"
+                            );
+                            if (!moviesDir.exists()) {
+                                moviesDir.mkdirs();
+                            }
+                            File destFile = new File(moviesDir, name);
+                            Files.copy(output.toPath(), destFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                            if (destFile.exists() && destFile.length() > 0) {
+                                finalFile = destFile;
+                            }
+                        } catch (Exception ignored) {
+                        }
+                    }
 
                     JSObject result = new JSObject();
                     result.put("success", success);
                     result.put("outputPath",
-                        success ? output.getAbsolutePath() : "");
+                        success ? finalFile.getAbsolutePath() : "");
                     result.put("outputSize",
-                        success ? output.length() : 0);
+                        success ? finalFile.length() : 0);
                     result.put("inputSize", input.length());
 
                     if (!success) {

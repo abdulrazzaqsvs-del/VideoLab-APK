@@ -245,7 +245,7 @@ public class VideoLabPlugin extends Plugin {
             File output = new File(folder,
                     System.currentTimeMillis() + "_" + name);
 
-            command.append("\"").append(finalFile.getAbsolutePath()).append("\"");
+            command.append("\"").append(output.getAbsolutePath()).append("\"");
 
             long durationMs = data.optLong("durationMs", 0);
 
@@ -258,7 +258,7 @@ public class VideoLabPlugin extends Plugin {
                     boolean success =
                         ReturnCode.isSuccess(completedSession.getReturnCode())
                         && output.exists()
-                        && finalFile.length() > 0;
+                        && output.length() > 0;
 
                     File finalFile = output;
                     if (success) {

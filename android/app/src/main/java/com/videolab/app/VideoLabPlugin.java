@@ -276,7 +276,7 @@ public class VideoLabPlugin extends Plugin {
                 log -> { },
 
                 statistics -> {
-                    long elapsed = statistics.getTime();
+                    double elapsed = statistics.getTime();
                     int progress = 0;
 
                     if (durationMs > 0) {

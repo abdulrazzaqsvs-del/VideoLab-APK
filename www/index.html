@@ -689,10 +689,9 @@ function getVideoLabPlugin() {
 
 function arrayBufferToBase64(buffer) {
     const bytes = new Uint8Array(buffer);
-    const step = 0x8000;
     let binary = "";
-    for (let i = 0; i < bytes.length; i += step) {
-        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+    for (let i = 0; i < bytes.length; i++) {
+        binary += String.fromCharCode(bytes[i]);
     }
     return btoa(binary);
 }
@@ -756,7 +755,7 @@ async function startCompression() {
         $("status").textContent = "جاري تجهيز ملف الفيديو محلياً...";
         await plugin.beginImport({ extension: getExtensionFromFile(selectedFile) });
 
-        const chunkSize = 512 * 1024;
+        const chunkSize = 128 * 1024;
         const totalSize = selectedFile.size;
         let offset = 0;
 
@@ -771,6 +770,8 @@ async function startCompression() {
             const importPercent = totalSize > 0 ? Math.round((offset / totalSize) * 100) : 100;
             setProgress("upload", importPercent);
             $("status").textContent = `جاري تجهيز الفيديو محلياً... ${importPercent}%`;
+
+            await new Promise(r => setTimeout(r, 10));
         }
 
         const imported = await plugin.finishImport();

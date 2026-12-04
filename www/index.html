@@ -678,161 +678,174 @@ function getSettings() {
     return settings;
 }
 
-async function checkProgress(jobId) {
-    if (polling !== false) return;
-
-    polling = true;
-
-    try {
-        while (activeJob === jobId) {
-            const response = await fetch(
-                "/progress?id=" + encodeURIComponent(jobId),
-                { cache: "no-store" }
-            );
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(data.message || "تعذر قراءة تقدم الضغط.");
-            }
-
-            if (data.status === "preparing") {
-                $("status").textContent = "جاري تجهيز الفيديو...";
-            }
-
-            if (data.status === "compressing") {
-                $("status").textContent =
-                    data.message || "جاري ضغط الفيديو...";
-            }
-
-            setProgress("compress", data.progress || 0);
-
-            if (data.status === "completed") {
-                setProgress("compress", 100);
-
-                $("status").textContent = data.message;
-
-                $("originalResult").textContent =
-                    formatBytes(data.input_size);
-
-                $("compressedResult").textContent =
-                    formatBytes(data.output_size);
-
-                $("savedResult").textContent =
-                    data.savings_percent + "%";
-
-                $("savedSizeResult").textContent =
-                    formatBytes(data.input_size - data.output_size);
-
-                $("outputLocation").textContent =
-                    "اسم الملف: " + data.output_file +
-                    " | مكان الحفظ: " + data.output_dir;
-
-                $("resultBox").classList.remove("hidden");
-
-                activeJob = null;
-                setBusy(false);
-                return;
-            }
-
-            if (data.status === "error") {
-                throw new Error(data.message);
-            }
-
-            await new Promise(resolve => setTimeout(resolve, 800));
-        }
-
-    } catch (error) {
-        if (activeJob === jobId) {
-            showError(error.message);
-            $("status").textContent = "توقفت عملية الضغط.";
-            activeJob = null;
-            setBusy(false);
-        }
-
-    } finally {
-        polling = false;
+function getVideoLabPlugin() {
+    const cap = window.Capacitor;
+    const plugin = cap && cap.Plugins && cap.Plugins.VideoLab;
+    if (!plugin) {
+        throw new Error("إضافة VideoLab المحلية غير متوفرة في هذا التطبيق.");
     }
+    return plugin;
+}
+
+function arrayBufferToBase64(buffer) {
+    const bytes = new Uint8Array(buffer);
+    const step = 0x8000;
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += step) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+    }
+    return btoa(binary);
+}
+
+function getExtensionFromFile(file) {
+    const match = (file && file.name ? file.name : "").match(/\.[a-zA-Z0-9]{1,8}$/);
+    return match ? match[0].toLowerCase() : ".mp4";
+}
+
+function getDurationMs() {
+    const video = $("videoPreview");
+    if (video && Number.isFinite(video.duration) && video.duration > 0) {
+        return Math.round(video.duration * 1000);
+    }
+    return 0;
 }
 
 $("compressButton").addEventListener("click", () => {
     startCompression();
 });
 
-function startCompression() {
+async function startCompression() {
     if (!selectedFile || activeJob) return;
 
     hideError();
     $("resultBox").classList.add("hidden");
 
     let settings;
+    let plugin;
 
     try {
         settings = getSettings();
+        plugin = getVideoLabPlugin();
     } catch (error) {
         showError(error.message);
         return;
     }
 
+    activeJob = "local_ffmpeg";
     setBusy(true);
     setProgress("upload", 0);
     setProgress("compress", 0);
 
-    $("status").textContent = "جاري رفع الفيديو إلى الخادم...";
+    let progressListener = null;
+    let completedListener = null;
 
-    const xhr = new XMLHttpRequest();
-
-    xhr.open("POST", "/compress", true);
-    xhr.setRequestHeader("Content-Type", "application/octet-stream");
-    xhr.setRequestHeader("X-Settings", JSON.stringify(settings));
-
-    xhr.upload.onprogress = event => {
-        if (event.lengthComputable) {
-            const percent = Math.round(
-                (event.loaded / event.total) * 100
-            );
-
-            setProgress("upload", percent);
-        }
-    };
-
-    xhr.onload = () => {
-        let data;
-
+    const cleanupListeners = async () => {
         try {
-            data = JSON.parse(xhr.responseText);
-        } catch {
-            showError("استجابة الخادم غير مفهومة.");
-            setBusy(false);
-            return;
+            if (progressListener && typeof progressListener.remove === "function") {
+                await progressListener.remove();
+            }
+            if (completedListener && typeof completedListener.remove === "function") {
+                await completedListener.remove();
+            }
+        } catch (_) {}
+        progressListener = null;
+        completedListener = null;
+    };
+
+    try {
+        $("status").textContent = "جاري تجهيز ملف الفيديو محلياً...";
+        await plugin.beginImport({ extension: getExtensionFromFile(selectedFile) });
+
+        const chunkSize = 512 * 1024;
+        const totalSize = selectedFile.size;
+        let offset = 0;
+
+        while (offset < totalSize) {
+            const slice = selectedFile.slice(offset, Math.min(offset + chunkSize, totalSize));
+            const buffer = await slice.arrayBuffer();
+            const base64Chunk = arrayBufferToBase64(buffer);
+
+            await plugin.appendChunk({ data: base64Chunk });
+
+            offset += slice.size;
+            const importPercent = totalSize > 0 ? Math.round((offset / totalSize) * 100) : 100;
+            setProgress("upload", importPercent);
+            $("status").textContent = `جاري تجهيز الفيديو محلياً... ${importPercent}%`;
         }
 
-        if (xhr.status !== 202 || !data.job_id) {
-            showError(data.message || "تعذر بدء عملية الضغط.");
-            setBusy(false);
-            return;
-        }
-
+        const imported = await plugin.finishImport();
         setProgress("upload", 100);
+        $("status").textContent = "جاري ضغط الفيديو بواسطة FFmpeg...";
 
-        $("status").textContent =
-            "تم رفع الفيديو. بدأت عملية الضغط الفعلية.";
+        await new Promise(async (resolve, reject) => {
+            let settled = false;
 
-        activeJob = data.job_id;
-        checkProgress(data.job_id);
-    };
+            const finishWithError = async (msg) => {
+                if (settled) return;
+                settled = true;
+                await cleanupListeners();
+                reject(new Error(msg || "فشلت عملية الضغط."));
+            };
 
-    xhr.onerror = () => {
-        showError("تعذر الاتصال بالخادم. تأكد أن Termux يعمل.");
+            const finishWithSuccess = async (res) => {
+                if (settled) return;
+                settled = true;
+                await cleanupListeners();
+                resolve(res);
+            };
+
+            progressListener = await plugin.addListener("compressionProgress", (ev) => {
+                const p = Math.max(0, Math.min(100, Number(ev && ev.progress) || 0));
+                setProgress("compress", p);
+                $("status").textContent = `جاري ضغط الفيديو بواسطة FFmpeg... ${p}%`;
+            });
+
+            completedListener = await plugin.addListener("compressionCompleted", async (res) => {
+                if (!res || !res.success) {
+                    await finishWithError(res && res.message ? res.message : "فشلت عملية الضغط.");
+                    return;
+                }
+                await finishWithSuccess(res);
+            });
+
+            try {
+                await plugin.startCompression({
+                    path: imported.path,
+                    settings: settings,
+                    durationMs: getDurationMs()
+                });
+            } catch (err) {
+                await finishWithError(err && err.message ? err.message : "تعذر بدء الضغط.");
+            }
+        }).then((res) => {
+            setProgress("compress", 100);
+            $("status").textContent = "اكتمل ضغط الفيديو بنجاح.";
+
+            const inputSize = Number(res.inputSize) || selectedFile.size || 0;
+            const outputSize = Number(res.outputSize) || 0;
+            const savedBytes = Math.max(0, inputSize - outputSize);
+            const savingsPercent = inputSize > 0
+                ? ((savedBytes / inputSize) * 100).toFixed(1)
+                : "0.0";
+
+            if ($("originalResult")) $("originalResult").textContent = formatBytes(inputSize);
+            if ($("compressedResult")) $("compressedResult").textContent = formatBytes(outputSize);
+            if ($("savedResult")) $("savedResult").textContent = savingsPercent + "%";
+            if ($("savedSizeResult")) $("savedSizeResult").textContent = formatBytes(savedBytes);
+            if ($("outputLocation")) {
+                $("outputLocation").textContent = "مسار الملف الناتج: " + (res.outputPath || "");
+            }
+
+            $("resultBox").classList.remove("hidden");
+        });
+
+    } catch (error) {
+        await cleanupListeners();
+        showError(error && error.message ? error.message : "حدث خطأ أثناء المعالجة المحلية.");
+    } finally {
+        activeJob = null;
         setBusy(false);
-    };
-
-    xhr.onabort = () => {
-        showError("تم إلغاء رفع الفيديو.");
-        setBusy(false);
-    };
-
-    xhr.send(selectedFile);
+    }
 }
 </script>
 
